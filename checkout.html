@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Checkout - TENNISYMAS.COM</title>
     <link rel="shortcut icon" href="images/favicon.webp" type="image/png">
-    <link rel="stylesheet" href="style.css?v=13.0">
-    <link rel="stylesheet" href="checkout-style.css?v=4.0">
+    <link rel="stylesheet" href="style.min.css?v=14.1">
+    <link rel="stylesheet" href="checkout-style.min.css?v=5.0">
     <script src="meta-pixel.js" defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -256,10 +256,19 @@
         </div>
     </main>
 
-    <script src="script.js?v=21.0"></script>
-    <script src="checkout-engine-v3.js?v=1.2"></script>
+    <script src="script.min.js?v=23.1" defer></script>
+    <script src="checkout-engine-v3.min.js?v=2.0" defer></script>
 
     <!-- Black Week: el 15% ya está aplicado en los precios del carrito, sin cupones de recuperación -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+                    .then(function(reg) { reg.update(); })
+                    .catch(function() {});
+            });
+        }
+    </script>
 </body>
 
 </html>

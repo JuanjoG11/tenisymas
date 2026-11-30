@@ -127,8 +127,8 @@
             }
         }
 
-        function clearOldCache() {
-            const keysToKeep = ['tm_cart']; // Keep shopping cart
+        async function clearOldCache() {
+            const keysToKeep = ['tm_cart', 'tm_last_customer', 'tm_discount', 'tm_last_order']; // Keep cart & customer data
             const keysToRemove = [];
 
             for (let i = 0; i < localStorage.length; i++) {
@@ -140,7 +140,14 @@
 
             keysToRemove.forEach(key => localStorage.removeItem(key));
 
-            showStatus(`✅ Limpiado ${keysToRemove.length} items del caché (carrito preservado)`, 'info');
+            if ('caches' in window) {
+                try {
+                    const names = await caches.keys();
+                    await Promise.all(names.map(n => caches.delete(n)));
+                } catch (_) {}
+            }
+
+            showStatus(`✅ Limpiado ${keysToRemove.length} items del caché + caché de navegador (carrito preservado)`, 'info');
             checkCacheStatus();
         }
 

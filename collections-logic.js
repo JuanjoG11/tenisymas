@@ -106,16 +106,13 @@ window.onerror = function(msg, url, line) {
 
 // Initialize on page load
 document.addEventListener('DOMContentLoaded', () => {
-    // Cache version bump: clear old cache if it's missing the 'oldprice' field
-    // This forces a fresh fetch so users see correct data after this update
+    // Purge obsolete product caches (v1..v12) so returning visitors never read slow/stale caches
     try {
-        const cached = localStorage.getItem('productsCache_v3');
-        if (cached) {
-            const parsed = JSON.parse(cached);
-            if (Array.isArray(parsed) && parsed.length > 0 && !('oldprice' in parsed[0])) {
-                console.log('⚠️ Stale cache detected (missing oldprice), clearing for fresh fetch...');
-                localStorage.removeItem('productsCache_v3');
-                localStorage.removeItem('productsCache_Time');
+        const keepCache = new Set(['productsCache_v13', 'productsCache_Time']);
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+            const key = localStorage.key(i);
+            if (key && /^productsCache_v\d+$/.test(key) && !keepCache.has(key)) {
+                localStorage.removeItem(key);
             }
         }
     } catch(e) { /* ignore */ }
@@ -248,7 +245,7 @@ async function loadProducts() {
 
         ensureEssentialCollections();
 
-        const cached = localStorage.getItem('productsCache_v12');
+        const cached = localStorage.getItem('productsCache_v13');
         if (cached) {
             try {
                 const parsed = JSON.parse(cached);
@@ -261,7 +258,7 @@ async function loadProducts() {
                 }
             } catch(e) {
                 console.warn('Cache parse failed, clearing:', e);
-                localStorage.removeItem('productsCache_v12');
+                try { localStorage.removeItem('productsCache_v13'); } catch(_) {}
             }
         }
 
@@ -343,8 +340,9 @@ async function loadProducts() {
             }
 
             // Refresh cache (self-healing: clear stale product caches on quota error)
+            const cachePayload = JSON.stringify({ timestamp: Date.now(), data: allProducts });
             try {
-                localStorage.setItem('productsCache_v12', JSON.stringify({ timestamp: Date.now(), data: allProducts }));
+                localStorage.setItem('productsCache_v13', cachePayload);
                 localStorage.setItem('productsCache_Time', String(Date.now()));
             } catch(_) {
                 try {
@@ -352,7 +350,7 @@ async function loadProducts() {
                         const key = localStorage.key(i);
                         if (key && key.indexOf('productsCache_v') === 0) localStorage.removeItem(key);
                     }
-                    localStorage.setItem('productsCache_v12', JSON.stringify({ timestamp: Date.now(), data: allProducts }));
+                    localStorage.setItem('productsCache_v13', cachePayload);
                     localStorage.setItem('productsCache_Time', String(Date.now()));
                 } catch(_2) {
                     // Still over quota: clear non-essential data (keep cart/orders) and retry
@@ -362,7 +360,7 @@ async function loadProducts() {
                             const key = localStorage.key(i);
                             if (key && !essential.has(key) && key.indexOf('productsCache_v') !== 0) localStorage.removeItem(key);
                         }
-                        localStorage.setItem('productsCache_v12', JSON.stringify({ timestamp: Date.now(), data: allProducts }));
+                        localStorage.setItem('productsCache_v13', cachePayload);
                         localStorage.setItem('productsCache_Time', String(Date.now()));
                     } catch(_3) {
                         console.info('[COLLECTIONS] localStorage full/blocked. Caching disabled; site loads via network.');
