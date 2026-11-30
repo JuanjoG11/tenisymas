@@ -43,7 +43,10 @@ if (typeof activeFilters === 'undefined') {
 
 // Pagination / Infinite Scroll State
 if (typeof currentPage === 'undefined') { var currentPage = 1; }
-if (typeof itemsPerPage === 'undefined') { var itemsPerPage = 12; } // Fixed stability: 12 is better for mobile than 24 or 48
+if (typeof itemsPerPage === 'undefined') {
+    // En móvil arrancar con 8 productos, en desktop con 12
+    var itemsPerPage = (typeof window !== 'undefined' && window.innerWidth <= 768) ? 8 : 12;
+}
 if (typeof observer === 'undefined') { var observer = null; }
 if (typeof isLoading === 'undefined') { var isLoading = false; }
 if (typeof isRendering === 'undefined') { var isRendering = false; }
@@ -249,8 +252,10 @@ async function loadProducts() {
         if (cached) {
             try {
                 const parsed = JSON.parse(cached);
-                if (Array.isArray(parsed) && parsed.length > 0) {
-                    allProducts = parsed;
+                // Acepta tanto array directo como {timestamp, data} (formato de script.js)
+                const data = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.data) ? parsed.data : null);
+                if (data && data.length > 0) {
+                    allProducts = data;
                     ensureEssentialCollections();
                     console.log('LOAD: Cache hit -', allProducts.length, 'products');
                 }
@@ -278,11 +283,11 @@ async function loadProducts() {
         console.timeEnd('🚀 InstantPaint');
     } catch(e) { console.warn('Instant paint issue:', e); }
 
-    // Safety: hide skeletons after 8s max (but never show empty state — only network response can do that)
+    // Safety: hide skeletons after 5s max (but never show empty state — only network response can do that)
     const skeletonTimeout = setTimeout(() => {
         hideSkeletonLoaders();
         // Do NOT set firstLoadComplete here — empty state only after real network response
-    }, 8000);
+    }, 5000);
 
     // STEP 2: Background Sync — wait for network data WITHOUT blocking the UI
     try {
@@ -339,7 +344,7 @@ async function loadProducts() {
 
             // Refresh cache (self-healing: clear stale product caches on quota error)
             try {
-                localStorage.setItem('productsCache_v12', JSON.stringify(allProducts));
+                localStorage.setItem('productsCache_v12', JSON.stringify({ timestamp: Date.now(), data: allProducts }));
                 localStorage.setItem('productsCache_Time', String(Date.now()));
             } catch(_) {
                 try {
@@ -347,7 +352,7 @@ async function loadProducts() {
                         const key = localStorage.key(i);
                         if (key && key.indexOf('productsCache_v') === 0) localStorage.removeItem(key);
                     }
-                    localStorage.setItem('productsCache_v12', JSON.stringify(allProducts));
+                    localStorage.setItem('productsCache_v12', JSON.stringify({ timestamp: Date.now(), data: allProducts }));
                     localStorage.setItem('productsCache_Time', String(Date.now()));
                 } catch(_2) {
                     // Still over quota: clear non-essential data (keep cart/orders) and retry
@@ -357,7 +362,7 @@ async function loadProducts() {
                             const key = localStorage.key(i);
                             if (key && !essential.has(key) && key.indexOf('productsCache_v') !== 0) localStorage.removeItem(key);
                         }
-                        localStorage.setItem('productsCache_v12', JSON.stringify(allProducts));
+                        localStorage.setItem('productsCache_v12', JSON.stringify({ timestamp: Date.now(), data: allProducts }));
                         localStorage.setItem('productsCache_Time', String(Date.now()));
                     } catch(_3) {
                         console.info('[COLLECTIONS] localStorage full/blocked. Caching disabled; site loads via network.');
@@ -887,8 +892,8 @@ function createProductCardHTML(product, absoluteIndex = 999) {
     // Full gallery: cover first, then extra photos (avoid duplicates)
     const images = [coverImage, ...extraImages.filter(img => img !== coverImage)];
     const hasMultipleImages = images.length > 1;
-    // Optimization: Show up to 6 images in the catalog carousel for a complete experience on all devices
-    const catalogImages = images.slice(0, 6); 
+    // Optimization: Show max 2 images in catalog (cover + 1 hover). Full gallery opens in modal.
+    const catalogImages = images.slice(0, 2);
     const mainImage = coverImage;
 
     // Determine correct selector type (Chips vs Dropdown)

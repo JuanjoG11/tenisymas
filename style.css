@@ -2783,6 +2783,38 @@ body {
     .banner-collage {
         display: none !important;
     }
+
+    /* Detener todas las animaciones de scroll en mobile — ahorran CPU/GPU */
+    .col-1, .col-2, .col-3 {
+        animation: none !important;
+        will-change: auto !important;
+    }
+
+    /* En móvil mostrar solo la primera imagen de cada columna como fondo estático */
+    .collage-columns {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        gap: 4px;
+    }
+
+    .collage-col {
+        flex: 1;
+        height: 100%;
+        overflow: hidden;
+    }
+
+    /* Mostrar solo el primer collage-img como fondo estático, ocultar el resto */
+    .collage-col .collage-img {
+        height: 100% !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        transform: none !important;
+    }
+
+    .collage-col .collage-img:not(:first-child) {
+        display: none !important;
+    }
 }
 
 @keyframes collageScrollDown {
@@ -3552,6 +3584,7 @@ body {
     isolation: isolate;
     content-visibility: auto;
     contain-intrinsic-size: 650px;
+    contain: layout style paint;
 }
 
 .collage-dynamic-bg {
@@ -4236,6 +4269,50 @@ h1, h2, h3, h4, .section-title, .flashy-title, .collage-title, .banner-title, .g
 .bw-cart-banner strong {
     color: #ff3333;
     letter-spacing: 1px;
+}
+
+/* ============================================================
+   MOBILE PERFORMANCE — iOS & Android  (index.html)
+   ============================================================ */
+@media (max-width: 768px) {
+    /* 1. Quitar backdrop-filter de navbar y cart drawer */
+    .navbar,
+    .nav-menu,
+    .cart-drawer,
+    .cart-overlay {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+
+    /* 2. Simplificar sombras durante scroll */
+    .navbar {
+        box-shadow: 0 2px 8px rgba(0,0,0,0.5) !important;
+    }
+
+    /* 3. Detener animaciones pulsantes que no están en pantalla */
+    .whatsapp-float {
+        animation: none !important;
+    }
+
+    /* 4. Reducir transiciones */
+    * {
+        transition-duration: 0.15s !important;
+    }
+    .cart-drawer,
+    .nav-menu {
+        transition-duration: 0.25s !important;
+    }
+}
+
+/* Respeta "Reducir movimiento" del SO */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }
 
 

@@ -1376,7 +1376,7 @@ body.modal-open {
 /* ==================== PROFESSIONAL PRODUCT MODAL ==================== */
 .product-modal {
     position: fixed;
-    will-change: opacity, transform;
+    will-change: auto;
     top: 0;
     left: 0;
     width: 100%;
@@ -1415,7 +1415,7 @@ body.modal-open {
     border: 1px solid #e2e2e5;
     box-shadow: 0 40px 100px rgba(0, 0, 0, 0.2);
     animation: modalPop 0.35s cubic-bezier(0.165, 0.84, 0.44, 1) forwards;
-    will-change: transform, opacity;
+    will-change: auto;
 }
 
 @keyframes modalPop {
@@ -1903,11 +1903,6 @@ body.modal-open {
     align-items: center;
     justify-content: center;
     box-shadow: 0 5px 15px rgba(255,51,51,0.3);
-}
-    padding: 40px;
-    box-shadow: 0 40px 120px rgba(0, 0, 0, 0.7);
-    max-height: 92vh;
-    overflow-y: auto;
 }
 .sg-header {
     text-align: center;
@@ -2462,6 +2457,79 @@ body.modal-open {
 
 .remove-discount-btn:hover {
     color: #ff4d4d;
+}
+
+/* ============================================================
+   MOBILE PERFORMANCE — iOS & Android
+   Elimina operaciones GPU costosas en pantallas pequeñas
+   ============================================================ */
+@media (max-width: 768px) {
+    /* 1. Quitar backdrop-filter — es el peor asesino de scroll en iOS Safari */
+    .site-header,
+    .navbar,
+    .nav-menu,
+    .cart-drawer,
+    .filters-sidebar,
+    .product-modal,
+    .modal-overlay {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+
+    /* 2. Simplificar box-shadow en scroll — cada shadow hace repaint */
+    .product-card {
+        box-shadow: 0 2px 8px rgba(0,0,0,0.3) !important;
+    }
+    .product-card:hover {
+        box-shadow: 0 4px 12px rgba(0,0,0,0.4) !important;
+        transform: none !important;
+    }
+
+    /* 3. Desactivar will-change cuando no hay animación activa */
+    .product-modal,
+    .product-modal .modal-content {
+        will-change: auto !important;
+    }
+
+    /* 4. Reducir transiciones — 0.15s es suficiente en móvil */
+    * {
+        transition-duration: 0.15s !important;
+    }
+    /* Excepciones: el modal y el carrito drawer deben ser suaves */
+    .cart-drawer,
+    .product-modal,
+    .filters-sidebar {
+        transition-duration: 0.25s !important;
+    }
+
+    /* 5. Shimmer: 1 sola animación compartida en vez de 4 independientes */
+    .skeleton-image,
+    .skeleton-title,
+    .skeleton-price,
+    .skeleton-button {
+        animation-duration: 1.8s !important;
+    }
+
+    /* 6. Pulso del WhatsApp y carrito: pausar cuando están fuera de vista */
+    .wa-pulse-ring,
+    .cart-count {
+        animation-play-state: paused;
+    }
+    .whatsapp-float:hover .wa-pulse-ring,
+    .cart-btn:hover .cart-count {
+        animation-play-state: running;
+    }
+}
+
+/* Respeta configuración "Reducir movimiento" del SO (iOS y Android) */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }
 
 

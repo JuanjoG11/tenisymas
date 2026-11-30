@@ -8,8 +8,8 @@
     <meta name="description"
         content="Explora nuestro catálogo completo de guayos, tenis de fútbol sala y calzado deportivo.">
     <link rel="shortcut icon" href="images/favicon.webp" type="image/png">
-    <link rel="stylesheet" href="style.css?v=13.0">
-    <link rel="stylesheet" href="collections-style.css?v=10.0">
+    <link rel="stylesheet" href="style.min.css?v=13.0">
+    <link rel="stylesheet" href="collections-style.min.css?v=10.0">
     <script src="meta-pixel.js" defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,12 +24,10 @@
     <link rel="preconnect" href="https://s3.amazonaws.com">
 
     <!-- Performance: Preload critical assets -->
-    <link rel="preload" href="style.css?v=13.0" as="style">
-    <link rel="preload" href="collections-style.css?v=10.0" as="style">
-    <link rel="preload" href="script.js?v=21.0" as="script">
-    <link rel="preload" href="collections-logic.js?v=36.0" as="script">
-    <link rel="preload" href="collections-logic.js?v=36.0" as="script">
-    <link rel="preload" href="script.js?v=21.0" as="script">
+    <link rel="preload" href="style.min.css?v=13.0" as="style">
+    <link rel="preload" href="collections-style.min.css?v=10.0" as="style">
+    <link rel="preload" href="script.min.js?v=22.0" as="script">
+    <link rel="preload" href="collections-logic.min.js?v=37.0" as="script">
 
     <!-- Addi Configuration -->
     <script>
@@ -440,8 +438,8 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.min.js" defer></script>
-    <script src="script.js?v=21.0" defer></script>
-    <script src="collections-logic.js?v=36.0" defer></script>
+    <script src="script.min.js?v=22.0" defer></script>
+    <script src="collections-logic.min.js?v=37.0" defer></script>
     <script src="https://s3.amazonaws.com/widgets.addi.com/bundle.min.js" defer></script>
     <script>
         // 🖤 BLACK WEEK COUNTDOWN — barra superior
@@ -474,6 +472,14 @@
             update();
             setInterval(update, 1000);
         })();
+    </script>
+    <script>
+        // Service Worker — caché de assets estáticos para velocidad en visitas repetidas
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('/sw.js').catch(function() {});
+            });
+        }
     </script>
 </body>
 

@@ -69,7 +69,7 @@ window.getImagesFromFolder = getImagesFromFolder;
 document.addEventListener('DOMContentLoaded', () => {
     // Auto-fix: limpia caché si tiene URLs con extensión doble (.jpg.jpeg)
     try {
-        const cached = localStorage.getItem('productsCache_v10');
+        const cached = localStorage.getItem('productsCache_v12');
         if (cached) {
             const parsed = JSON.parse(cached);
             const data = parsed.data || parsed;
@@ -80,7 +80,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 );
                 if (hasBadUrls) {
                     console.log('⚠️ Cache con URLs corruptas detectado, limpiando...');
-                    localStorage.removeItem('productsCache_v10');
+                    localStorage.removeItem('productsCache_v12');
                     localStorage.removeItem('productsCache_Time');
                 }
             }
@@ -91,7 +91,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Old caches from previous builds can be large (e.g. when images were
     // stored as base64) and fill the ~5MB quota, blocking the current cache save.
     try {
-        const keepCache = new Set(['productsCache_v10', 'productsCache_v12', 'productsCache_Time']);
+        const keepCache = new Set(['productsCache_v12', 'productsCache_Time']);
         for (let i = localStorage.length - 1; i >= 0; i--) {
             const key = localStorage.key(i);
             if (key && /^productsCache_v\d+$/.test(key) && !keepCache.has(key)) {
@@ -813,7 +813,7 @@ async function syncProducts() {
 
     isSyncing = true;
     syncPromise = (async () => {
-        const CACHE_KEY = 'productsCache_v10';
+        const CACHE_KEY = 'productsCache_v12';
         const CACHE_TIME_KEY = 'productsCache_Time';
         // Background refresh cada 5 minutos (stale-while-revalidate) — no saturar Supabase
         const BG_REFRESH_INTERVAL = 5 * 60 * 1000; // 5 minutos
@@ -893,7 +893,7 @@ async function syncProducts() {
                                 timestamp: Date.now(),
                                 data: products
                             });
-                            localStorage.setItem('productsCache_v10', cacheData);
+                            localStorage.setItem('productsCache_v12', cacheData);
                             console.log('📦 Script.js: Cache updated in background');
                         } catch (storageErr) {
                             console.warn('[SYNC] localStorage full or failed:', storageErr);
@@ -905,7 +905,7 @@ async function syncProducts() {
                                     const key = localStorage.key(i);
                                     if (key && key.indexOf('productsCache_v') === 0) localStorage.removeItem(key);
                                 }
-                                localStorage.setItem('productsCache_v10', JSON.stringify({ timestamp: Date.now(), data: products }));
+                                localStorage.setItem('productsCache_v12', JSON.stringify({ timestamp: Date.now(), data: products }));
                                 console.log('📦 Script.js: Cache saved after clearing stale caches');
                             } catch (e2) {
                                 // Still over quota: clear non-essential data (tracking/cache
@@ -918,7 +918,7 @@ async function syncProducts() {
                                             localStorage.removeItem(key);
                                         }
                                     }
-                                    localStorage.setItem('productsCache_v10', JSON.stringify({ timestamp: Date.now(), data: products }));
+                                    localStorage.setItem('productsCache_v12', JSON.stringify({ timestamp: Date.now(), data: products }));
                                     console.log('📦 Script.js: Cache saved after clearing non-essential storage');
                                 } catch (e3) {
                                     // Storage genuinely blocked (Tracking Prevention / private mode).
@@ -1076,4 +1076,25 @@ document.addEventListener('DOMContentLoaded', () => {
         // Fallback: load all immediately (older browsers)
         document.querySelectorAll('[data-bg]').forEach(applyBg);
     }
+})();
+
+// ==================== PAUSE COLLAGE ANIMATIONS WHEN OFF-SCREEN ====================
+// Saves CPU/GPU: pauses CSS animations on collage columns not visible in viewport
+(function() {
+    if (!('IntersectionObserver' in window)) return;
+    var pauseObserver = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+            var cols = entry.target.querySelectorAll('.col-1, .col-2, .col-3');
+            cols.forEach(function(col) {
+                col.style.animationPlayState = entry.isIntersecting ? 'running' : 'paused';
+            });
+        });
+    }, { rootMargin: '100px 0px' });
+
+    document.querySelectorAll('.maxsport-collage-section, .joma-collage-section, .saprix-collage-section, .tenis-collage-section, .brand-collage-section').forEach(function(section) {
+        section.querySelectorAll('.col-1, .col-2, .col-3').forEach(function(col) {
+            col.style.animationPlayState = 'paused';
+        });
+        pauseObserver.observe(section);
+    });
 })();

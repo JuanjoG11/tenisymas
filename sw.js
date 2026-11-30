@@ -1,21 +1,21 @@
 // ============================================================
-// TENNISYMAS — Service Worker v3.0
+// TENNISYMAS — Service Worker v3.1
 // Estrategia: Cache-First para assets estáticos,
 //             Network-First para HTML y datos de Supabase
 // ============================================================
 
-const CACHE_NAME = 'tm-static-v3';
+const CACHE_NAME = 'tm-static-v3.2';
 const STATIC_ASSETS = [
     '/',
     '/index.html',
     '/collections.html',
     '/checkout.html',
-    '/style.css?v=13.0',
-    '/carousel.css?v=12.0',
-    '/collections-style.css?v=10.0',
+    '/style.min.css?v=13.0',
+    '/carousel.min.css?v=12.0',
+    '/collections-style.min.css?v=10.0',
     '/checkout-style.css',
-    '/script.js?v=22.0',
-    '/collections-logic.js?v=36.0',
+    '/script.min.js?v=22.0',
+    '/collections-logic.min.js?v=37.0',
     '/images/logo-tm.png',
     '/images/favicon.webp',
     '/images/store-bg-1.webp',
