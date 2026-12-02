@@ -42,15 +42,6 @@
 </head>
 
 <body>
-    <!-- 🖤 BLACK WEEK ANNOUNCEMENT BAR -->
-    <div class="bw-announcement-bar" id="bwAnnouncementBar">
-        <span>🖤 BLACK WEEK</span>
-        <span class="bw-percent">-15% EN TODO</span>
-        <span>⏳ Termina en:&nbsp;<span class="bw-timer" id="bwTopTimer">cargando...</span></span>
-        <span>🔥 ¡Solo esta semana!</span>
-    </div>
-
-
     <!-- MAIN CONTENT -->
     <main class="collections-main">
         <div class="container-fluid">
@@ -439,38 +430,6 @@
     <script src="script.min.js?v=23.1" defer></script>
     <script src="collections-logic.min.js?v=38.0" defer></script>
     <script src="https://s3.amazonaws.com/widgets.addi.com/bundle.min.js" defer></script>
-    <script>
-        // 🖤 BLACK WEEK COUNTDOWN — barra superior
-        (function() {
-            function getBlackWeekEnd() {
-                var now = new Date();
-                var dayOfWeek = now.getDay();
-                var daysUntilSunday = dayOfWeek === 0 ? 7 : 7 - dayOfWeek;
-                var end = new Date(now);
-                end.setDate(now.getDate() + daysUntilSunday);
-                end.setHours(23, 59, 59, 999);
-                return end;
-            }
-            var endDate = getBlackWeekEnd();
-            function pad(n) { return String(n).padStart(2, '0'); }
-            function update() {
-                var diff = endDate - Date.now();
-                if (diff <= 0) {
-                    var bar = document.getElementById('bwAnnouncementBar');
-                    if (bar) bar.style.display = 'none';
-                    return;
-                }
-                var days  = Math.floor(diff / 86400000);
-                var hours = Math.floor((diff % 86400000) / 3600000);
-                var mins  = Math.floor((diff % 3600000) / 60000);
-                var secs  = Math.floor((diff % 60000) / 1000);
-                var t = document.getElementById('bwTopTimer');
-                if (t) t.textContent = days + 'd ' + pad(hours) + ':' + pad(mins) + ':' + pad(secs);
-            }
-            update();
-            setInterval(update, 1000);
-        })();
-    </script>
     <script>
         // Service Worker — actualización inmediata sin caché HTTP para purgar cachés viejas
         if ('serviceWorker' in navigator) {

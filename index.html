@@ -146,14 +146,6 @@
 
     <!-- Main Website -->
     <div id="main-content" class="main-content">
-        <!-- 🖤 BLACK WEEK ANNOUNCEMENT BAR -->
-        <div class="bw-announcement-bar" id="bwAnnouncementBar">
-            <span>🖤 BLACK WEEK</span>
-            <span class="bw-percent">-15% EN TODO</span>
-            <span>⏳ Termina en:&nbsp;<span class="bw-timer" id="bwTopTimer">cargando...</span></span>
-            <span>🔥 ¡Solo esta semana!</span>
-        </div>
-
         <!-- Navigation -->
         <nav class="navbar" id="mainNavbar">
             <div class="nav-container">
@@ -457,31 +449,6 @@
                 </div>
             </div>
         </div>
-
-        <!-- 🖤 BLACK WEEK HERO BANNER -->
-        <section class="bw-hero" id="blackWeekHero" aria-label="Black Week - 15% de descuento toda la semana">
-            <h2 class="bw-hero-title">🖤 <span class="bw-accent">BLACK WEEK</span> 🖤</h2>
-            <p class="bw-hero-sub">15% de descuento en <strong>TODOS</strong> los productos — Solo esta semana</p>
-            <div class="bw-countdown" id="bwCountdown">
-                <div class="bw-countdown-box">
-                    <span class="bw-countdown-num" id="bwDays">00</span>
-                    <span class="bw-countdown-label">Días</span>
-                </div>
-                <div class="bw-countdown-box">
-                    <span class="bw-countdown-num" id="bwHours">00</span>
-                    <span class="bw-countdown-label">Horas</span>
-                </div>
-                <div class="bw-countdown-box">
-                    <span class="bw-countdown-num" id="bwMins">00</span>
-                    <span class="bw-countdown-label">Minutos</span>
-                </div>
-                <div class="bw-countdown-box">
-                    <span class="bw-countdown-num" id="bwSecs">00</span>
-                    <span class="bw-countdown-label">Segundos</span>
-                </div>
-            </div>
-            <a href="collections.html" class="bw-cta">⚡ VER TODOS LOS PRODUCTOS</a>
-        </section>
 
         <!-- 3D Category Carousel Section -->
         <section id="inicio" class="carousel-section">
@@ -1282,59 +1249,6 @@
             #floatTenisBtn .float-text strong { font-size: 12px; }
         }
     </style>
-
-    <script>
-        // 🖤 BLACK WEEK COUNTDOWN — termina el domingo a medianoche de esta semana
-        (function() {
-            // Calcula el próximo domingo a las 23:59:59
-            function getBlackWeekEnd() {
-                var now = new Date();
-                var dayOfWeek = now.getDay(); // 0=dom, 1=lun...
-                var daysUntilSunday = dayOfWeek === 0 ? 7 : 7 - dayOfWeek;
-                var end = new Date(now);
-                end.setDate(now.getDate() + daysUntilSunday);
-                end.setHours(23, 59, 59, 999);
-                return end;
-            }
-
-            var endDate = getBlackWeekEnd();
-
-            function pad(n) { return String(n).padStart(2, '0'); }
-
-            function updateCountdowns() {
-                var diff = endDate - Date.now();
-                if (diff <= 0) {
-                    // Promo terminada — ocultar banners
-                    var hero = document.getElementById('blackWeekHero');
-                    var bar = document.getElementById('bwAnnouncementBar');
-                    if (hero) hero.style.display = 'none';
-                    if (bar) bar.style.display = 'none';
-                    return;
-                }
-                var days  = Math.floor(diff / 86400000);
-                var hours = Math.floor((diff % 86400000) / 3600000);
-                var mins  = Math.floor((diff % 3600000) / 60000);
-                var secs  = Math.floor((diff % 60000) / 1000);
-
-                // Hero countdown
-                var d = document.getElementById('bwDays');
-                var h = document.getElementById('bwHours');
-                var m = document.getElementById('bwMins');
-                var s = document.getElementById('bwSecs');
-                if (d) d.textContent = pad(days);
-                if (h) h.textContent = pad(hours);
-                if (m) m.textContent = pad(mins);
-                if (s) s.textContent = pad(secs);
-
-                // Top bar timer
-                var t = document.getElementById('bwTopTimer');
-                if (t) t.textContent = days + 'd ' + pad(hours) + ':' + pad(mins) + ':' + pad(secs);
-            }
-
-            updateCountdowns();
-            setInterval(updateCountdowns, 1000);
-        })();
-    </script>
 
     <script>
     // Service Worker — actualización inmediata sin caché HTTP para purgar cachés viejas

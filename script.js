@@ -1,23 +1,6 @@
 // Product Data
 if (typeof products === 'undefined') { var products = []; }
 
-// ==================== BLACK WEEK — 15% DESCUENTO TODA LA SEMANA ====================
-var BLACK_WEEK_DISCOUNT = 0.15; // 15% off en todos los productos
-
-function applyBlackWeekPrice(rawPrice) {
-    let n = 0;
-    if (typeof rawPrice === 'number') {
-        n = rawPrice;
-    } else if (typeof rawPrice === 'string') {
-        n = parseInt(rawPrice.replace(/[^0-9]/g, ''), 10) || 0;
-    }
-    if (n <= 0) return { original: 0, discounted: 0 };
-    return {
-        original: n,
-        discounted: Math.round(n * (1 - BLACK_WEEK_DISCOUNT))
-    };
-}
-
 // Supabase Configuration
 if (typeof SUPABASE_URL === 'undefined') { var SUPABASE_URL = 'https://shbtmkeyarqppasdpzxv.supabase.co'; }
 if (typeof SUPABASE_KEY === 'undefined') { var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNoYnRta2V5YXJxcHBhc2Rwenh2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE4NjEzODQsImV4cCI6MjA4NzQzNzM4NH0.Z4Bqo7NHUNs736UBbSG79OEwXEPQvG9ZUrgemLEquGQ'; }
@@ -225,24 +208,17 @@ function renderProductGrid(containerId, category) {
 
     container.innerHTML = filteredProducts.map(product => {
         const basePrice = product.price || product.precio;
-        const { original, discounted } = applyBlackWeekPrice(basePrice);
-        const hasBwDiscount = discounted > 0 && original > discounted;
+        const oldPrice = product.oldPrice || product.oldprice || product.old_price || product.precio_anterior;
         return `
-        <div class="product-card${hasBwDiscount ? ' bw-card' : ''}">
-            ${hasBwDiscount ? '<div class="bw-badge">🖤 BLACK WEEK<br><strong>-15%</strong></div>' : ''}
+        <div class="product-card">
             <img src="${product.image}" alt="${product.name}" class="product-image" loading="lazy">
             <div class="product-info">
                 <h3 class="product-name">${product.name}</h3>
                 <div class="product-price-container">
-                    ${hasBwDiscount
-                        ? `<span class="product-old-price bw-original">$${original.toLocaleString('es-CO')}</span>
-                           <span class="product-price bw-price">$${discounted.toLocaleString('es-CO')}</span>
-                           <span class="bw-save-tag">🖤&nbsp;-15%</span>`
-                        : `${product.oldPrice || product.oldprice || product.old_price || product.precio_anterior ? `<span class="product-old-price">${formatDisplayPrice(product.oldPrice || product.oldprice || product.old_price || product.precio_anterior)}</span>` : ''}
-                           <span class="product-price">${formatDisplayPrice(basePrice)}</span>`
-                    }
+                    ${oldPrice ? `<span class="product-old-price">${formatDisplayPrice(oldPrice)}</span>` : ''}
+                    <span class="product-price">${formatDisplayPrice(basePrice)}</span>
                 </div>
-                <addi-widget price="${hasBwDiscount ? discounted : ((basePrice || '0').toString().replace(/[^0-9]/g, '') || '0')}" ally-slug="tennisymasco-ecommerce"></addi-widget>
+                <addi-widget price="${((basePrice || '0').toString().replace(/[^0-9]/g, '') || '0')}" ally-slug="tennisymasco-ecommerce"></addi-widget>
                 <button class="product-btn" onclick="addToCart(${product.id})">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
                     <span>Agregar al Carrito</span>
@@ -285,11 +261,10 @@ function addToCart(productId, size = null, color = null, qty = 1) {
     if (existingItem) {
         existingItem.quantity += qty;
     } else {
-        const bw = applyBlackWeekPrice(product.price || product.precio);
         const cartItem = {
             id: product.id,
             name: product.name,
-            price: bw.discounted > 0 ? bw.discounted : (product.price || product.precio),
+            price: product.price || product.precio,
             image: product.image,
             quantity: qty
         };
@@ -360,13 +335,7 @@ function updateCartUI() {
         }
     } else {
         if (cartItems) {
-            const bwBannerHtml = `
-                <div class="bw-cart-banner">
-                    🖤 <strong>BLACK WEEK</strong> — 15% aplicado en todos tus productos
-                </div>
-            `;
-
-            cartItems.innerHTML = bwBannerHtml + cart.map((item, index) => `
+            cartItems.innerHTML = cart.map((item, index) => `
                 <div class="cart-item">
                     <img src="${item.image}" alt="${item.name}">
                     <div class="item-details">
@@ -573,7 +542,6 @@ function handleCartDrawerCloseRequest() {
 }
 
 function setupExitIntent() {
-    // Exit intent disabled — Black Week 15% ya aplica directo a todos los precios
 }
 
 function checkout() {
