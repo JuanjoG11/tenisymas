@@ -8,14 +8,14 @@
 //   - Sin caché para APIs externas, pagos, videos ni sw.js
 // ============================================================
 
-const CACHE_NAME = 'tm-static-v4.2';
+const CACHE_NAME = 'tm-static-v4.3';
 const STATIC_ASSETS = [
     '/style.min.css?v=14.1',
     '/carousel.min.css?v=13.0',
     '/collections-style.min.css?v=11.0',
     '/checkout-style.min.css?v=5.0',
     '/script.min.js?v=24.0',
-    '/collections-logic.min.js?v=39.0',
+    '/collections-logic.min.js?v=39.1',
     '/checkout-engine-v3.min.js?v=3.0',
     '/images/logo-tm.png',
     '/images/favicon.webp',

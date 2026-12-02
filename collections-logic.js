@@ -1019,9 +1019,17 @@ async function openProductModal(productId) {
     // Reset main image immediately to avoid showing previous product
     const mainImg = document.getElementById('currentModalImg');
     if (mainImg) {
-        mainImg.src = 'images/logo-tm.png';
-        mainImg.alt = 'Cargando...';
-        mainImg.style.opacity = '0.5';
+        const previewSrc = product.image || (Array.isArray(product.images) && product.images[0]) || '';
+        if (previewSrc) {
+            mainImg.dataset.orig = previewSrc;
+            mainImg.src = (typeof window.optimizeImageUrl === 'function') ? window.optimizeImageUrl(previewSrc, 480) : previewSrc;
+            mainImg.alt = product.name;
+            mainImg.style.opacity = '1';
+        } else {
+            mainImg.src = 'images/logo-tm.png';
+            mainImg.alt = 'Cargando...';
+            mainImg.style.opacity = '0.5';
+        }
     }
     currentMainModalImage = '';
 
@@ -1083,13 +1091,9 @@ async function openProductModal(productId) {
     // Dedup
     images = [...new Set(images)];
 
-    // Set main image immediately if it's the cover
-    if (mainImg) {
-        delete mainImg.dataset.fb;
-        mainImg.dataset.orig = images[0];
-        mainImg.src = (typeof window.optimizeImageUrl === 'function') ? window.optimizeImageUrl(images[0], 800) : images[0];
-        mainImg.alt = product.name;
-        mainImg.style.opacity = '1';
+    // Set main image immediately using cached 480px preview while 640px loads
+    if (mainImg && images[0]) {
+        setModalMainImage(images[0], product.name);
         currentMainModalImage = images[0];
     }
 
@@ -1110,10 +1114,8 @@ async function openProductModal(productId) {
                 renderModalThumbnails(allImages, product.name);
                 
                 // If it was just the logo before, update main image
-                if (mainImg && mainImg.src.includes('logo-tm.png')) {
-                    delete mainImg.dataset.fb;
-                    mainImg.dataset.orig = allImages[0];
-                    mainImg.src = (typeof window.optimizeImageUrl === 'function') ? window.optimizeImageUrl(allImages[0], 800) : allImages[0];
+                if (mainImg && mainImg.src.includes('logo-tm.png') && allImages[0]) {
+                    setModalMainImage(allImages[0], product.name);
                     currentMainModalImage = allImages[0];
                 }
             }
@@ -1240,6 +1242,48 @@ async function openProductModal(productId) {
     // Note: Modal activated at the start of openProductModal for better UX
 }
 
+const preloadedModalUrls = new Set();
+
+function preloadModalImage(imgUrl) {
+    if (!imgUrl || typeof window.optimizeImageUrl !== 'function') return;
+    const hiRes = window.optimizeImageUrl(imgUrl, 640);
+    if (preloadedModalUrls.has(hiRes)) return;
+    const pre = new Image();
+    pre.onload = () => preloadedModalUrls.add(hiRes);
+    pre.src = hiRes;
+}
+
+function setModalMainImage(imgUrl, productName) {
+    const mainImg = document.getElementById('currentModalImg');
+    if (!mainImg || !imgUrl) return;
+    delete mainImg.dataset.fb;
+    mainImg.dataset.orig = imgUrl;
+    if (productName) mainImg.alt = productName;
+    mainImg.style.opacity = '1';
+    currentMainModalImage = imgUrl;
+
+    const hiRes = (typeof window.optimizeImageUrl === 'function') ? window.optimizeImageUrl(imgUrl, 640) : imgUrl;
+    if (preloadedModalUrls.has(hiRes) || hiRes === imgUrl) {
+        mainImg.src = hiRes;
+        return;
+    }
+
+    // Show already-cached thumbnail (160px) immediately while 640px finishes (avoids extra network request)
+    const instantSrc = (typeof window.optimizeImageUrl === 'function') ? window.optimizeImageUrl(imgUrl, 160) : imgUrl;
+    if (mainImg.src !== instantSrc && !mainImg.src.includes('&w=480')) {
+        mainImg.src = instantSrc;
+    }
+
+    const loader = new Image();
+    loader.onload = () => {
+        preloadedModalUrls.add(hiRes);
+        if (currentMainModalImage === imgUrl) {
+            mainImg.src = hiRes;
+        }
+    };
+    loader.src = hiRes;
+}
+
 function renderModalThumbnails(images, productName) {
     const modalThumbnails = document.getElementById('modalThumbnails');
     if (!modalThumbnails) return;
@@ -1252,19 +1296,14 @@ function renderModalThumbnails(images, productName) {
         const thumb = document.createElement('div');
         thumb.className = `thumb-item ${idx === 0 ? 'active' : ''}`;
         const optThumb = (typeof window.optimizeImageUrl === 'function') ? window.optimizeImageUrl(imgUrl, 160) : imgUrl;
-        thumb.innerHTML = `<img src="${optThumb}" data-orig="${imgUrl}" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src=this.dataset.orig||'images/logo-tm.png';}" alt="${productName}" loading="lazy" decoding="async">`;
+        thumb.innerHTML = `<img src="${optThumb}" data-orig="${imgUrl}" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src=this.dataset.orig||'images/logo-tm.png';}" alt="${productName}" decoding="async">`;
         thumb.onclick = () => {
             document.querySelectorAll('.thumb-item').forEach(t => t.classList.remove('active'));
             thumb.classList.add('active');
-            const mainImg = document.getElementById('currentModalImg');
-            if (mainImg) {
-                delete mainImg.dataset.fb;
-                mainImg.dataset.orig = imgUrl;
-                mainImg.src = (typeof window.optimizeImageUrl === 'function') ? window.optimizeImageUrl(imgUrl, 800) : imgUrl;
-                currentMainModalImage = imgUrl;
-            }
+            setModalMainImage(imgUrl, productName);
         };
         modalThumbnails.appendChild(thumb);
+        preloadModalImage(imgUrl);
     });
 
     // Set main image if container exists and not already set
@@ -1273,12 +1312,7 @@ function renderModalThumbnails(images, productName) {
         const currentSrc = mainImg.getAttribute('src');
         // If empty, broken, placeholder, or just weird - set the first image
         if (!currentSrc || currentSrc === '' || currentSrc.includes('placeholder') || currentSrc.includes('logo-tm') || currentSrc.length < 5) {
-            console.log('[DEBUG] Setting main image to:', images[0]);
-            delete mainImg.dataset.fb;
-            mainImg.dataset.orig = images[0];
-            mainImg.src = (typeof window.optimizeImageUrl === 'function') ? window.optimizeImageUrl(images[0], 800) : images[0];
-            currentMainModalImage = images[0];
-            mainImg.alt = productName;
+            setModalMainImage(images[0], productName);
         }
     }
 }
