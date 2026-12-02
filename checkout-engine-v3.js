@@ -284,10 +284,11 @@ function renderCheckoutSummary() {
         }
         const itemTotal = priceValue * item.quantity;
         subtotal += itemTotal;
+        const optThumb = (typeof window.optimizeImageUrl === 'function') ? window.optimizeImageUrl(item.image, 160) : item.image;
         return `
             <div class="checkout-item-row">
                 <div class="item-img-wrapper">
-                    <img src="${item.image}" alt="${item.name}">
+                    <img src="${optThumb}" data-orig="${item.image}" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src=this.dataset.orig||'images/logo-tm.png';}" alt="${item.name}" decoding="async">
                     <span class="item-qty-badge">${item.quantity}</span>
                 </div>
                 <div class="item-info-row">

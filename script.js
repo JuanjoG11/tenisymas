@@ -1,6 +1,18 @@
 // Product Data
 if (typeof products === 'undefined') { var products = []; }
 
+// Safe Image Optimizer (WebP + Resize via wsrv.nl with automatic fallback to original URL)
+window.optimizeImageUrl = function(url, width = 500) {
+    if (!url || typeof url !== 'string') return url;
+    if (url.indexOf('https://shbtmkeyarqppasdpzxv.supabase.co/storage/v1/object/public/') !== 0) return url;
+    return 'https://wsrv.nl/?url=' + encodeURIComponent(url) + '&w=' + width + '&q=78&output=webp&we';
+};
+window.imgFallback = function(el) {
+    if (!el || el.dataset.fb) return;
+    el.dataset.fb = '1';
+    el.src = el.dataset.orig || 'images/logo-tm.png';
+};
+
 // Supabase Configuration
 if (typeof SUPABASE_URL === 'undefined') { var SUPABASE_URL = 'https://shbtmkeyarqppasdpzxv.supabase.co'; }
 if (typeof SUPABASE_KEY === 'undefined') { var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNoYnRta2V5YXJxcHBhc2Rwenh2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE4NjEzODQsImV4cCI6MjA4NzQzNzM4NH0.Z4Bqo7NHUNs736UBbSG79OEwXEPQvG9ZUrgemLEquGQ'; }
@@ -209,9 +221,10 @@ function renderProductGrid(containerId, category) {
     container.innerHTML = filteredProducts.map(product => {
         const basePrice = product.price || product.precio;
         const oldPrice = product.oldPrice || product.oldprice || product.old_price || product.precio_anterior;
+        const optImg = window.optimizeImageUrl(product.image, 480);
         return `
         <div class="product-card">
-            <img src="${product.image}" alt="${product.name}" class="product-image" loading="lazy">
+            <img src="${optImg}" data-orig="${product.image}" onerror="window.imgFallback(this)" alt="${product.name}" class="product-image" loading="lazy" decoding="async">
             <div class="product-info">
                 <h3 class="product-name">${product.name}</h3>
                 <div class="product-price-container">
@@ -337,7 +350,7 @@ function updateCartUI() {
         if (cartItems) {
             cartItems.innerHTML = cart.map((item, index) => `
                 <div class="cart-item">
-                    <img src="${item.image}" alt="${item.name}">
+                    <img src="${window.optimizeImageUrl(item.image, 160)}" data-orig="${item.image}" onerror="window.imgFallback(this)" alt="${item.name}" loading="lazy" decoding="async">
                     <div class="item-details">
                         <h4>${item.name}</h4>
                         ${item.size ? `<p class="item-size">Talla: <strong>${item.size}</strong></p>` : ''}
@@ -990,7 +1003,9 @@ function updateCategoryCardImages() {
                 imgUrl = latestProduct.images[0];
             }
             if (imgUrl && typeof imgUrl === 'string' && imgUrl.startsWith('http')) {
-                img.src = imgUrl;
+                img.dataset.orig = imgUrl;
+                img.onerror = function() { window.imgFallback(this); };
+                img.src = window.optimizeImageUrl(imgUrl, 500);
             }
         }
     });

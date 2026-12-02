@@ -912,8 +912,12 @@ function createProductCardHTML(product, absoluteIndex = 999) {
                 return badgeText ? `<div class="product-badge">${badgeText}</div>` : '';
             })()}
             <div class="product-image-container" data-product-id="${product.id}" onclick="if(!event.target.closest('.carousel-btn') && !event.target.closest('.carousel-dot') && !event.target.closest('.action-btn')) openProductModal('${product.id}')" style="cursor: pointer;">
-                ${catalogImages.map((img, idx) => `
-                    <img ${idx === 0 ? `src="${img}"` : `src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" data-lazy="${img}"`} 
+                ${catalogImages.map((img, idx) => {
+                    const optImg = (typeof window.optimizeImageUrl === 'function') ? window.optimizeImageUrl(img, 480) : img;
+                    return `
+                    <img ${idx === 0 ? `src="${optImg}"` : `src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" data-lazy="${optImg}"`} 
+                         data-orig="${img}"
+                         onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src=this.dataset.orig||'images/logo-tm.png';}"
                          alt="${product.name}" 
                          class="product-image ${idx === 0 ? 'active' : ''} ${idx === 1 ? 'hover-img' : ''}" 
                          loading="${(absoluteIndex < 4 && idx === 0) ? 'eager' : 'lazy'}"
@@ -921,7 +925,8 @@ function createProductCardHTML(product, absoluteIndex = 999) {
                          width="300" 
                          height="300"
                          style="background: #111; aspect-ratio: 1/1; object-fit: cover;">
-                `).join('')}
+                `;
+                }).join('')}
                 <div class="product-actions">
                     <button class="action-btn quick-view" onclick="openQuickView('${product.id}')" aria-label="Vista Rápida">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -1040,6 +1045,11 @@ async function openProductModal(productId) {
 
     if (mainImg) {
         mainImg.onerror = () => {
+            if (mainImg.dataset.orig && !mainImg.dataset.fb) {
+                mainImg.dataset.fb = '1';
+                mainImg.src = mainImg.dataset.orig;
+                return;
+            }
             console.warn('[MODAL] Image failed to load, using logo as fallback');
             if (mainImg.src !== 'images/logo-tm.png') {
                 mainImg.src = 'images/logo-tm.png';
@@ -1075,7 +1085,9 @@ async function openProductModal(productId) {
 
     // Set main image immediately if it's the cover
     if (mainImg) {
-        mainImg.src = images[0];
+        delete mainImg.dataset.fb;
+        mainImg.dataset.orig = images[0];
+        mainImg.src = (typeof window.optimizeImageUrl === 'function') ? window.optimizeImageUrl(images[0], 800) : images[0];
         mainImg.alt = product.name;
         mainImg.style.opacity = '1';
         currentMainModalImage = images[0];
@@ -1099,7 +1111,9 @@ async function openProductModal(productId) {
                 
                 // If it was just the logo before, update main image
                 if (mainImg && mainImg.src.includes('logo-tm.png')) {
-                    mainImg.src = allImages[0];
+                    delete mainImg.dataset.fb;
+                    mainImg.dataset.orig = allImages[0];
+                    mainImg.src = (typeof window.optimizeImageUrl === 'function') ? window.optimizeImageUrl(allImages[0], 800) : allImages[0];
                     currentMainModalImage = allImages[0];
                 }
             }
@@ -1237,13 +1251,16 @@ function renderModalThumbnails(images, productName) {
     validImages.forEach((imgUrl, idx) => {
         const thumb = document.createElement('div');
         thumb.className = `thumb-item ${idx === 0 ? 'active' : ''}`;
-        thumb.innerHTML = `<img src="${imgUrl}" alt="${productName}">`;
+        const optThumb = (typeof window.optimizeImageUrl === 'function') ? window.optimizeImageUrl(imgUrl, 160) : imgUrl;
+        thumb.innerHTML = `<img src="${optThumb}" data-orig="${imgUrl}" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src=this.dataset.orig||'images/logo-tm.png';}" alt="${productName}" loading="lazy" decoding="async">`;
         thumb.onclick = () => {
             document.querySelectorAll('.thumb-item').forEach(t => t.classList.remove('active'));
             thumb.classList.add('active');
             const mainImg = document.getElementById('currentModalImg');
             if (mainImg) {
-                mainImg.src = imgUrl;
+                delete mainImg.dataset.fb;
+                mainImg.dataset.orig = imgUrl;
+                mainImg.src = (typeof window.optimizeImageUrl === 'function') ? window.optimizeImageUrl(imgUrl, 800) : imgUrl;
                 currentMainModalImage = imgUrl;
             }
         };
@@ -1257,7 +1274,9 @@ function renderModalThumbnails(images, productName) {
         // If empty, broken, placeholder, or just weird - set the first image
         if (!currentSrc || currentSrc === '' || currentSrc.includes('placeholder') || currentSrc.includes('logo-tm') || currentSrc.length < 5) {
             console.log('[DEBUG] Setting main image to:', images[0]);
-            mainImg.src = images[0];
+            delete mainImg.dataset.fb;
+            mainImg.dataset.orig = images[0];
+            mainImg.src = (typeof window.optimizeImageUrl === 'function') ? window.optimizeImageUrl(images[0], 800) : images[0];
             currentMainModalImage = images[0];
             mainImg.alt = productName;
         }
